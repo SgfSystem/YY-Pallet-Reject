@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report ng Reject</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f6f8;--card:#fff;--ink:#14161c;--mute:#7a8190;--line:#ebecf0;--field:#f3f4f7;--brand:#14161c;--brand-ink:#fff;--accent:#4f46e5;--accent-bg:#e9e8fc;--ok:#1e8e4e;--bad:#d64545;--chip:#eef0f4;--c0:#4f46e5;--c1:#0ea5e9;--c2:#f59e0b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b22;--ink:#eef0f4;--mute:#9aa2b1;--line:#262a34;--field:#222630;--brand:#eef0f4;--brand-ink:#0f1115;--accent:#8b85ff;--accent-bg:#2a2850;--ok:#4cc27f;--bad:#ff7b6b;--chip:#232733;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:560px;margin:0 auto;padding:14px 14px 100px}
+.top{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.logo{width:46px;height:46px;border-radius:50%;flex:none;display:block;box-shadow:0 1px 4px rgba(20,22,28,.18)}
+.top small{display:block;font-size:12px;color:var(--mute)}.top b{font-size:19px}
+.top .who{flex:1;min-width:0}.top .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk{background:none;border:0;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:6px 0 6px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:800;font-size:17px}
+.sh .n{width:30px;height:30px;border-radius:10px;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:14px}
+.sh .r{margin-left:auto;font-size:12px;font-weight:600;color:var(--mute);text-align:right}
+label.f{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bottom:5px}
+input,textarea{width:100%;padding:13px 14px;border:0;border-radius:14px;background:var(--field);color:var(--ink);font:inherit}
+input:focus,textarea:focus{outline:2px solid var(--accent)}
+.seg{display:flex;gap:4px;background:var(--field);border-radius:16px;padding:4px}
+.seg button{flex:1;padding:14px 6px;border:0;background:none;color:var(--mute);border-radius:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.seg button.on{background:var(--brand);color:var(--brand-ink)}
+.mb{margin-bottom:12px}
+.stick{position:sticky;top:0;z-index:6;background:var(--card);margin:0 -16px 10px;padding:8px 16px 10px;border-bottom:1px solid var(--line);border-radius:0 0 4px 4px}
+.ctr{background:var(--field);border-radius:18px;padding:12px;margin-bottom:10px}
+.ctr .hd2{display:flex;align-items:flex-start;gap:8px}
+.ctr .nm{flex:1;min-width:0;font-weight:800;font-size:17px;line-height:1.25;padding-top:6px}
+.ctr .see{flex:none;white-space:nowrap;background:var(--card);border:0;border-radius:11px;padding:8px 11px;font:inherit;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer}
+.ctr .bd{font-size:13px;color:var(--accent);font-weight:700;margin-top:2px}.ctr .bd:empty{display:none}
+.ctr .rw{display:grid;grid-template-columns:1fr 84px 1fr;gap:8px;margin-top:10px}
+.ctr button.b{width:100%;height:58px;border:0;border-radius:15px;background:var(--card);color:var(--ink);font-size:30px;font-weight:700;line-height:1;cursor:pointer}
+.ctr button.plus{background:var(--brand);color:var(--brand-ink)}
+.ctr .ci{width:100%;height:58px;background:var(--card);text-align:center;font-size:26px;font-weight:800;padding:0 2px;border-radius:15px}
+.ctr .gp{margin-top:10px}.ctr .gp img{width:100%;border-radius:12px;display:block}.ctr .gp p{margin:6px 2px 2px;font-size:13px;color:var(--mute)}
+details.more{margin-bottom:14px}
+details.more summary{cursor:pointer;color:var(--mute);font-weight:700;font-size:14px;padding:6px 4px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more .card{margin:8px 0 0}
+.tots{display:grid;gap:8px;margin-bottom:12px}
+.tots div{background:var(--field);border-radius:14px;padding:10px 4px;text-align:center}
+.tots b{display:block;font-size:24px;line-height:1.1}.tots span{font-size:11px;color:var(--mute);font-weight:700}
+.sum .t{font-size:12px;color:var(--mute);font-weight:700;display:block;margin-bottom:4px}
+.overall{display:flex;align-items:center;justify-content:space-between;background:var(--brand);color:var(--brand-ink);border-radius:16px;padding:14px 16px;font-weight:800}
+.overall b{font-size:30px;line-height:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.mute{color:var(--mute);font-size:13px}.hide{display:none!important}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:7}
+#bar .in{max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 20px rgba(20,22,28,.12);padding:8px}
+#bar .bt{display:grid;gap:6px;margin-bottom:8px}
+#bar .bt div{background:var(--field);border-radius:12px;padding:5px 2px;text-align:center}
+#bar .bt b{display:block;font-size:19px;line-height:1.1}#bar .bt span{font-size:10px;color:var(--mute);font-weight:700}
+.main{width:100%;padding:16px;border:0;border-radius:15px;background:var(--brand);color:var(--brand-ink);font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.main:disabled{opacity:.35}
+.sec{width:100%;padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(10,12,16,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.ov.full{background:var(--bg);align-items:center}
+.ov .sheet{width:100%;max-width:520px;background:var(--card);border-radius:24px;padding:20px;border:1px solid var(--line);max-height:88vh;overflow:auto}
+.ov.full .sheet{border:0;background:none;padding:10px}
+.ov .pic{padding:14px 14px 16px;max-height:90vh}
+.ph2{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ph2 h3{flex:1;margin:0;font-size:20px}
+.xb{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--field);color:var(--ink);font-size:20px;font-weight:800;line-height:1;cursor:pointer}
+#pcB img{width:100%;border-radius:14px;display:block}
+#pcB .nt{margin:10px 2px 2px;font-size:14px;color:var(--ink);line-height:1.45}
+.ov h3{margin:0 0 6px;font-size:22px;letter-spacing:-.3px}
+.ov .big{font-size:60px;text-align:center;margin:6px 0}
+.sum{background:var(--field);border-radius:14px;padding:10px 12px;margin:10px 0;font-size:15px}
+.sum div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.sum b{font-weight:800}
+.bad{outline:2px solid var(--bad)}
+#err{border-color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:30}
+#toast.on{opacity:1}
+
+.pill{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px;margin-bottom:14px;font-weight:700}
+.pill b{font-size:26px;line-height:1}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.db{position:relative}
+.db .tg{width:100%;min-height:66px;border:0;border-radius:16px;background:var(--field);color:var(--ink);font:inherit;font-weight:800;font-size:16px;line-height:1.2;padding:10px 38px 10px 12px;text-align:left;cursor:pointer}
+.db .tg.on{background:var(--brand);color:var(--brand-ink)}
+.db .tg.on::before{content:"✓ "}
+.db .i{position:absolute;right:6px;top:6px;width:32px;height:32px;border:0;border-radius:50%;background:var(--card);color:var(--mute);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.cam{display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px;border:2px dashed var(--mute);border-radius:16px;color:var(--ink);font-weight:800;font-size:17px;cursor:pointer;background:var(--field)}
+.cam.off{opacity:.45;pointer-events:none}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.thumbs:empty{display:none}
+.th{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--field)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th .rm{position:absolute;right:4px;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(20,22,28,.78);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+.need{font-size:13px;font-weight:700;color:var(--bad);text-align:center;margin:0 0 7px;min-height:0}.need:empty{display:none}
+.ov.mid{align-items:center}
+.camv{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column}
+.camv video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.ctop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 14px 24px;background:linear-gradient(rgba(0,0,0,.6),transparent);color:#fff;font-weight:800;font-size:16px}
+.ctop button{border:0;border-radius:14px;background:#fff;color:#14161c;font:inherit;font-weight:800;font-size:15px;padding:11px 16px;cursor:pointer}
+.cbot{position:absolute;bottom:0;left:0;right:0;height:150px;padding-bottom:env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+#shut{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000;cursor:pointer}
+#shut:active{transform:scale(.92)}
+.cth{position:absolute;left:16px;bottom:calc(36px + env(safe-area-inset-bottom));display:flex;gap:6px}
+.cth img{width:46px;height:46px;border-radius:10px;object-fit:cover;border:2px solid #fff;display:block}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.flash.on{opacity:.8;transition:none}
+textarea{resize:vertical}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><img class="logo" alt="Logo" src="logo.png"><div class="who"><small>Report ng Reject</small><b id="hello">Kumusta</b></div><button class="lnk hide" id="chg" type="button">Hindi ikaw?</button></div>
+
+<div class="pill"><span>🏅 Nahuli mo ngayon</span><b id="today">0</b></div>
+
+<div id="err" class="card hide"><b>Hindi makakonekta ngayon</b><p class="mute" id="errmsg"></p><button class="sec" id="retry" type="button">Subukan ulit</button></div>
+
+<div class="card">
+<div class="sh"><span class="n">1</span>Uri ng plastic</div>
+<div class="seg" id="pl"></div>
+</div>
+
+<div class="card">
+<div class="sh" style="margin-bottom:6px"><span class="n">2</span>Anong damage?</div>
+<p class="mute" style="margin:0 0 12px">Pindutin ang nakita mo. Pwedeng higit sa isa. Pindutin ang ⓘ para sa guide.</p>
+<div class="dgrid" id="dg"></div>
+</div>
+
+<div class="card">
+<div class="sh" style="margin-bottom:6px"><span class="n">3</span>Litrato</div>
+<p class="mute" style="margin:0 0 12px">Kumuha ng litrato ng reject (hanggang 3).</p>
+<div class="thumbs" id="th"></div>
+<button class="cam" id="camL" type="button" style="width:100%;font-family:inherit">📷 Buksan ang camera</button>
+<input id="cam" type="file" accept="image/*" capture="environment" class="hide">
+</div>
+
+<details class="more">
+<summary>▸ Naghahabol galing papel? (petsa at oras, remarks)</summary>
+<div class="card">
+<label class="f" for="fa">Kailan nakita? (iwanang blangko kung ngayon lang)</label><input type="datetime-local" id="fa" class="mb">
+<label class="f" for="rem">Remarks (hindi required)</label><textarea id="rem" rows="2" maxlength="300"></textarea>
+</div>
+</details>
+</main>
+
+<div id="bar"><div class="in"><div class="need" id="need"></div><button class="main" id="send" type="button" disabled>Ipadala</button></div></div>
+
+<div class="ov full hide" id="gate"><div class="sheet">
+<div class="big">👋</div>
+<h3 style="text-align:center">Kumusta! Ano ang pangalan mo?</h3>
+<p class="mute" style="text-align:center;margin:0 0 14px">Isang beses mo lang ito itatype. Maaalala na ito ng phone na ito.</p>
+<input id="nm" maxlength="60" placeholder="Pangalan mo" autocomplete="name" class="mb" style="font-size:18px;text-align:center">
+<button class="main" id="nmok" type="button">Tuloy</button>
+</div></div>
+
+<div class="ov mid hide" id="done"><div class="sheet" style="text-align:center">
+<div class="big">✅</div>
+<h3>Na-save na!</h3>
+<p style="margin:0 0 14px;font-size:17px">Nahuli mo ngayon: <b id="dtoday">0</b></p>
+<button class="main" id="dok" type="button">SUSUNOD</button>
+</div></div>
+
+<div class="camv hide" id="camv">
+<video id="vid" autoplay playsinline muted></video>
+<div class="ctop"><span id="ccount">Litrato 0/3</span><button id="cdone" type="button">Tapos na ✓</button></div>
+<div class="cbot"><div class="cth" id="cth"></div><button id="shut" type="button" aria-label="Kuhanan ng litrato"></button></div>
+<div class="flash" id="flash"></div>
+</div>
+
+<div class="ov hide" id="pc"><div class="sheet pic">
+<div class="ph2"><h3 id="pcT"></h3><button class="xb" id="pcX" type="button" aria-label="Isara">✕</button></div>
+<div id="pcB"></div>
+</div></div>
+
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const MAXP=3;
+let cfg={defects:[],plastics:[]},cfgKey='',guide=null,guideBusy=false;
+let by=(ls.get('rp_by')||'').trim(),plastic=ls.get('rp_plastic')||'',sel=[],photos=[],sending=false,cid=newId(),busyPhoto=false,doneT=null;
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
+function showErr(m){$('#errmsg').textContent=m;$('#err').classList.remove('hide')}
+
+// ---------- pangalan (isang beses lang, naaalala ng phone) ----------
+function hello(){$('#hello').textContent=by?'Hi, '+by:'Kumusta';$('#chg').classList.toggle('hide',!by)}
+function askName(){$('#nm').value=by;$('#gate').classList.remove('hide');setTimeout(()=>$('#nm').focus(),50)}
+async function loadToday(){if(!by){$('#today').textContent='0';return}try{$('#today').textContent=await run('getMyToday',by)}catch(e){}}
+$('#nmok').onclick=()=>{
+  const v=$('#nm').value.replace(/\s+/g,' ').trim();
+  if(!v){$('#nm').classList.add('bad');setTimeout(()=>$('#nm').classList.remove('bad'),2000);toast('Pakilagay ang pangalan mo');return}
+  by=v;ls.set('rp_by',by);$('#gate').classList.add('hide');hello();loadToday();
+};
+$('#nm').onkeydown=e=>{if(e.key==='Enter')$('#nmok').click()};
+$('#chg').onclick=askName;
+
+// ---------- plastic ----------
+function buildPlastic(){
+  if(cfg.plastics.length&&cfg.plastics.indexOf(plastic)<0)plastic='';
+  const box=$('#pl');box.innerHTML='';
+  cfg.plastics.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.className=n===plastic?'on':'';b.onclick=()=>{plastic=n;ls.set('rp_plastic',n);buildPlastic();upd()};box.appendChild(b)});
+}
+
+// ---------- damages ----------
+function renderDamages(){
+  sel=sel.filter(n=>cfg.defects.some(d=>d.name===n));
+  const box=$('#dg');box.innerHTML='';
+  cfg.defects.forEach(d=>{
+    const w=document.createElement('div');w.className='db';
+    w.innerHTML='<button type="button" class="tg"></button><button type="button" class="i" aria-label="Guide">ⓘ</button>';
+    const t=w.querySelector('.tg'),i=w.querySelector('.i');
+    t.textContent=d.name;t.setAttribute('aria-pressed',sel.indexOf(d.name)>=0);t.className='tg'+(sel.indexOf(d.name)>=0?' on':'');
+    t.onclick=()=>{const k=sel.indexOf(d.name);if(k>=0)sel.splice(k,1);else sel.push(d.name);renderDamages();upd()};
+    i.onclick=()=>openPic(d);
+    box.appendChild(w);
+  });
+}
+
+// ---------- litrato ----------
+function compress(file){return new Promise((ok,no)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{try{const M=1280,r=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*r)),h=Math.max(1,Math.round(im.naturalHeight*r)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.72))}catch(e){no(e)}};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Hindi mabasa ang litrato'))};
+  im.src=u})}
+function renderPhotos(){
+  const box=$('#th');box.innerHTML='';
+  photos.forEach((p,i)=>{const d=document.createElement('div');d.className='th';d.innerHTML='<img alt=""><button type="button" class="rm" aria-label="Alisin">✕</button>';d.querySelector('img').src=p;d.querySelector('.rm').onclick=()=>{photos.splice(i,1);renderPhotos();upd()};box.appendChild(d)});
+  const l=$('#camL');l.classList.toggle('off',photos.length>=MAXP||busyPhoto);
+  l.disabled=photos.length>=MAXP||busyPhoto;
+  l.textContent=busyPhoto?'Sandali lang...':(photos.length>=MAXP?'Puno na (3 litrato)':(photos.length?'➕ Dagdag na litrato':'📷 Buksan ang camera'));
+}
+$('#cam').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';
+  if(!f||photos.length>=MAXP)return;
+  busyPhoto=true;renderPhotos();
+  try{photos.push(await compress(f))}catch(er){toast(er.message||'Hindi nakuha ang litrato')}
+  busyPhoto=false;renderPhotos();upd();
+};
+
+// ---------- camera sa loob ng page (live preview) ----------
+let stream=null;
+async function openCam(){
+  if(photos.length>=MAXP||busyPhoto)return;
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('#cam').click();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){toast('Hindi mabuksan ang camera. Gagamitin ang camera ng phone.');$('#cam').click();return}
+  const v=$('#vid');v.srcObject=stream;try{await v.play()}catch(e){}
+  $('#camv').classList.remove('hide');camUi();
+}
+function closeCam(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('#vid').srcObject=null;$('#camv').classList.add('hide');renderPhotos();upd();
+}
+function camUi(){
+  $('#ccount').textContent='Litrato '+photos.length+'/'+MAXP;
+  const b=$('#cth');b.innerHTML='';photos.forEach(p=>{const i=document.createElement('img');i.src=p;i.alt='';b.appendChild(i)});
+}
+function shoot(){
+  const v=$('#vid');if(!v.videoWidth||photos.length>=MAXP)return;
+  const M=1280,r=Math.min(1,M/Math.max(v.videoWidth,v.videoHeight)),w=Math.round(v.videoWidth*r),h=Math.round(v.videoHeight*r),c=document.createElement('canvas');
+  c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);
+  photos.push(c.toDataURL('image/jpeg',0.72));
+  const f=$('#flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),90);
+  if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+  camUi();
+  if(photos.length>=MAXP)setTimeout(closeCam,600);
+}
+$('#camL').onclick=openCam;$('#shut').onclick=shoot;$('#cdone').onclick=closeCam;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam()});
+
+// ---------- ipadala ----------
+function upd(){
+  const miss=[];if(!plastic)miss.push('plastic');if(!sel.length)miss.push('damage');if(!photos.length)miss.push('litrato');
+  $('#need').textContent=(miss.length&&(plastic||sel.length||photos.length))?'Kulang pa: '+miss.join(', '):'';
+  $('#send').disabled=sending||busyPhoto||miss.length>0;
+}
+$('#send').onclick=async()=>{
+  if(sending)return;
+  if(!by){askName();return}
+  sending=true;$('#send').textContent='Ipinapadala...';upd();
+  try{
+    const r=await run('saveReport',{clientId:cid,by:by,plastic:plastic,damages:sel.slice(),photos:photos.slice(),foundAt:$('#fa').value,remarks:$('#rem').value.trim()});
+    sel=[];photos=[];cid=newId();$('#fa').value='';$('#rem').value='';
+    renderDamages();renderPhotos();
+    $('#today').textContent=r.today;$('#dtoday').textContent=r.today;
+    $('#done').classList.remove('hide');clearTimeout(doneT);doneT=setTimeout(closeDone,2200);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){toast('Hindi na-save: '+((e&&e.message)||'error')+'. Nandito pa rin ang report mo, subukan ulit.')}
+  sending=false;$('#send').textContent='Ipadala';upd();
+};
+function closeDone(){clearTimeout(doneT);$('#done').classList.add('hide')}
+$('#dok').onclick=closeDone;$('#done').onclick=e=>{if(e.target===$('#done'))closeDone()};
+
+// ---------- popup ng guide ----------
+async function openPic(d){
+  $('#pcT').textContent=d.name;$('#pcB').innerHTML='<p class="mute" style="text-align:center;padding:24px 0">Sandali lang...</p>';
+  $('#pc').classList.remove('hide');
+  if(guide===null&&!guideBusy){guideBusy=true;try{guide=await run('getGuide')}catch(e){guide={}}guideBusy=false}
+  while(guide===null)await new Promise(r=>setTimeout(r,150));
+  if($('#pc').classList.contains('hide')||$('#pcT').textContent!==d.name)return;
+  const box=$('#pcB');box.innerHTML='';
+  if(guide&&guide[slug(d.name)]){const im=document.createElement('img');im.src=guide[slug(d.name)];im.alt=d.name;box.appendChild(im)}
+  const nt=d.tl||d.note;if(nt){const n=document.createElement('p');n.className='nt';n.textContent=nt;box.appendChild(n)}
+  if(!box.children.length)box.innerHTML='<p class="mute" style="text-align:center;padding:24px 0">Wala pang litrato para dito.</p>';
+}
+function closePic(){$('#pc').classList.add('hide')}
+$('#pcX').onclick=closePic;$('#pc').onclick=e=>{if(e.target===$('#pc'))closePic()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePic();closeDone();if(stream)closeCam()}});
+
+// ---------- simula ----------
+async function loadConfig(){
+  try{
+    const c=await run('getConfig');
+    if(!c||!c.defects)throw new Error('Hindi naibalik ng script ang settings. Sabihan ang auditor na i-deploy ang pinakabagong Code.gs bilang new version.');
+    if(c.warning)showErr(c.warning);else $('#err').classList.add('hide');
+    const k=JSON.stringify(c);if(k!==cfgKey){cfg=c;cfgKey=k;buildPlastic();renderDamages()}
+  }catch(e){showErr((e&&e.message)||'May hindi inaasahang error')}
+}
+$('#retry').onclick=loadConfig;
+hello();if(!by)askName();else loadToday();
+renderPhotos();upd();
+loadConfig();
+</script>
+</body>
+</html>
