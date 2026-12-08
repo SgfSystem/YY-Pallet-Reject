@@ -11,6 +11,15 @@
 :root{--bg:#f6f6f8;--card:#fff;--ink:#14161c;--mute:#7a8190;--line:#ebecf0;--field:#f3f4f7;--brand:#14161c;--brand-ink:#fff;--accent:#4f46e5;--accent-bg:#e9e8fc;--ok:#1e8e4e;--bad:#d64545;--chip:#eef0f4;--c0:#4f46e5;--c1:#0ea5e9;--c2:#f59e0b}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b22;--ink:#eef0f4;--mute:#9aa2b1;--line:#262a34;--field:#222630;--brand:#eef0f4;--brand-ink:#0f1115;--accent:#8b85ff;--accent-bg:#2a2850;--ok:#4cc27f;--bad:#ff7b6b;--chip:#232733;color-scheme:dark}}
 *{box-sizing:border-box}
+.pg{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.pgb{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 20px;text-align:center}
+.pgb .pgl{width:64px;height:64px;border-radius:50%;display:block;margin:0 auto 10px;box-shadow:0 1px 6px rgba(20,22,28,.2)}
+.pgb h2{margin:0 0 6px;font-size:22px}.pgb p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.pgb input[type=password]{width:100%;padding:14px;border:0;border-radius:14px;background:var(--field);color:var(--ink);font:inherit;font-size:20px;text-align:center;letter-spacing:4px;margin-bottom:10px}
+.pgb .pgr{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:var(--mute);margin:2px 0 14px;cursor:pointer;white-space:nowrap}
+.pgb .pgr input{width:20px;height:20px;padding:0;margin:0;flex:none;border-radius:6px;accent-color:var(--brand);cursor:pointer}
+.pgb button{width:100%;padding:15px;border:0;border-radius:15px;background:var(--brand);color:var(--brand-ink);font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.pgb button:disabled{opacity:.4}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 main{max-width:1000px;margin:0 auto;padding:14px}
 .hd{position:sticky;top:0;z-index:8;background:var(--bg);margin:0 -14px 10px;padding:10px 14px 10px}
@@ -102,10 +111,22 @@ main{padding-bottom:40px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:9}
 #toast.on{opacity:1}
 @media(max-width:480px){.nav button{gap:0;padding:10px 2px;font-size:13px}.nav button svg{display:none}}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%;min-width:88px}
+.szi{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--field);border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:6px}.szi b{font-size:15px}.szi button{border:0;background:var(--card);color:var(--bad);font:inherit;font-weight:700;border-radius:10px;padding:9px 14px;cursor:pointer}
 @media print{.hd,#bar,#toast,#s-qr h2,#s-qr .np{display:none!important}body{background:#fff}#s-qr .card{border:0}body.pa #qrB,body.pb #qrA{display:none!important}}
 </style>
 </head>
 <body>
+<div id="pg" class="pg"><div class="pgb">
+<img class="pgl" src="logo.png" alt="">
+<h2>Admin PIN</h2>
+<p id="pgm">Sandali lang...</p>
+<div id="pgf" class="hide">
+<input id="pgi" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" maxlength="30">
+<label class="pgr"><input type="checkbox" id="pgr"> Tandaan sa device na ito</label>
+<button id="pgo" type="button">Pasok</button>
+</div>
+</div></div>
 <main>
 <header class="hd"><div class="top"><div class="logo">📦</div><div><small>Pallet Reject Log</small><b id="hello">Hello</b></div></div>
 <div class="nav" id="nav">
@@ -127,6 +148,7 @@ main{padding-bottom:40px}
 <div class="sh"><span class="n">1</span>Details</div>
 <div class="two"><div><label class="f" for="by">Counted by <span style="color:var(--bad)">*</span></label><input id="by" placeholder="Your name (required)"></div><div><label class="f" for="bt">Batch no. (auto)</label><input id="bt" maxlength="30" placeholder="e.g. 1"></div></div>
 <div class="two" style="margin-bottom:0"><div><label class="f" for="cd">Count date</label><input type="date" id="cd"></div><div><label class="f">Plastic type</label><div class="seg" id="pl"></div></div></div>
+<div id="szrow" class="hide" style="margin-top:12px"><label class="f">Pallet size</label><div class="seg wrap" id="psz"></div></div>
 </div>
 <div class="card">
 <div class="sh"><span class="n">2</span>Reject <span class="r">pick a form of defect, then tap + or −</span></div>
@@ -158,12 +180,17 @@ main{padding-bottom:40px}
 <p class="mute" style="margin:0 2px 12px">Reference photos and notes for each reject type. If a pallet has two defects, count it under the main one.</p>
 <input id="gpin" class="hide mb" type="password" placeholder="Enter PIN to change photos">
 <div id="gcards"></div>
+<div class="card" id="szcard"><div class="sh">Pallet sizes</div>
+<p class="mute" style="margin:0 0 10px">These sizes show up on every screen. You can also type them in the "Pallet Sizes" tab of the Google Sheet. Removing a size does not change old counts.</p>
+<div id="szlist"></div>
+<div class="two" style="margin:10px 0 0"><input id="sznew" maxlength="20" placeholder="e.g. 1200x1000"><button class="btn" id="szadd" type="button">Add size</button></div></div>
 </section>
 
 <section id="s-dash" class="hide">
 <h2>Dashboard</h2>
 <div class="card"><div class="two"><div><label class="f" for="from">From</label><input type="date" id="from"></div><div><label class="f" for="to">To</label><input type="date" id="to"></div></div>
-<div class="two" style="margin-bottom:0"><div><label class="f" for="fp">Plastic</label><select id="fp"></select></div><div><label class="f" for="ff">Pallet form</label><select id="ff"></select></div></div></div>
+<div class="two" style="margin-bottom:0"><div><label class="f" for="fp">Plastic</label><select id="fp"></select></div><div><label class="f" for="ff">Pallet form</label><select id="ff"></select></div></div>
+<div class="two" style="margin:10px 0 0"><div><label class="f" for="fz">Pallet size</label><select id="fz"></select></div><div></div></div></div>
 <div class="kpis">
 <div class="kpi"><b id="k1">0</b><span>Pieces</span></div>
 <div class="kpi"><b id="k4">0</b><span>Pallet eq.</span></div>
@@ -176,6 +203,7 @@ main{padding-bottom:40px}
 <div>
 <div class="card"><div class="sh">Rejects per defect <span class="r">pallet equivalent</span></div><div class="lg" id="lg"></div><div id="hb"></div></div>
 <div class="card"><div class="sh">Kg per defect</div><div id="kb"></div></div>
+<div class="card"><div class="sh">Rejects per pallet size <span class="r">pieces</span></div><div id="sb"></div></div>
 </div>
 <div>
 <div class="card"><div class="sh">Rejects per batch <span class="r">per day, last 20</span></div><div id="bb"></div></div>
@@ -210,7 +238,7 @@ main{padding-bottom:40px}
 </main>
 <div id="bar" class="on"><div class="bt" id="btots"></div><button type="button" id="bsave" disabled>Save count</button></div>
 <div id="toast"></div>
-<script src="config.js"></script>
+<script src="pallet-config.js"></script>
 <script src="api.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -229,7 +257,7 @@ const COLORS=['var(--c0)','var(--c1)','var(--c2)'];
 const DEF_FORMS=[{name:'Whole',w:1},{name:'One Shot',w:1},{name:'Half',w:0.5}];
 let cfg={defects:[],plastics:[],forms:DEF_FORMS},cfgKey='',rows=[],guide={};
 let lines=[];                       // this count: {type, form, count, kg}
-let plastic=ls.get('plastic')||'',form=ls.get('form')||'';
+let plastic=ls.get('plastic')||'',form=ls.get('form')||'',size=ls.get('size')||'';
 const fw=n=>(cfg.forms.find(f=>f.name===n)||{w:1}).w;
 const fi=n=>Math.max(0,cfg.forms.findIndex(f=>f.name===n));
 
@@ -245,9 +273,12 @@ function buildPickers(){
   if(cfg.plastics.indexOf(plastic)<0)plastic='';
   if(!cfg.forms.some(f=>f.name===form))form=cfg.forms[0].name;
   buildSeg($('#pl'),cfg.plastics,plastic,p=>{plastic=p;ls.set('plastic',p);buildPickers();upd();touch()});
+  const sz=cfg.sizes||[];if(sz.indexOf(size)<0)size='';
+  $('#szrow').classList.toggle('hide',!sz.length);
+  buildSeg($('#psz'),sz,size,v=>{size=v;ls.set('size',v);buildPickers();upd();touch()});
   buildSeg($('#fm'),cfg.forms.map(f=>f.name),form,f=>{form=f;ls.set('form',f);buildPickers();renderCounters()});
   const fillSel=(sel,vals)=>{const c=sel.value||'All';sel.innerHTML='';['All'].concat(vals).forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;sel.appendChild(o)});sel.value=['All'].concat(vals).indexOf(c)>=0?c:'All'};
-  fillSel($('#fp'),cfg.plastics);fillSel($('#ff'),cfg.forms.map(f=>f.name));
+  fillSel($('#fp'),cfg.plastics);fillSel($('#ff'),cfg.forms.map(f=>f.name));fillSel($('#fz'),cfg.sizes||[]);
 }
 const getLine=(t,f)=>lines.find(l=>l.type===t&&l.form===f);
 function setLine(t,f,count,kg){
@@ -292,9 +323,9 @@ function upd(){
 }
 
 // ---------- config ----------
-const FALLBACK={defects:['Short Shot','Off Set Welding','Over Scrape','Warp','Off Color'].map(n=>({name:n,note:''})),plastics:['PP','PEHD'],forms:DEF_FORMS,warning:''};
+const FALLBACK={defects:['Short Shot','Off Set Welding','Over Scrape','Warp','Off Color'].map(n=>({name:n,note:''})),plastics:['PP','PEHD'],sizes:[],forms:DEF_FORMS,warning:''};
 function showErr(msg){$('#errmsg').textContent=msg;$('#err').classList.remove('hide')}
-function buildAll(){buildPickers();renderCounters();renderGuide();render();upd()}
+function buildAll(){buildPickers();renderCounters();renderGuide();renderSizes();render();upd()}
 async function loadConfig(){
   try{
     const c=await run('getConfig');
@@ -323,10 +354,11 @@ $('#save').onclick=async()=>{
   const by=$('#by').value.trim(),batch=$('#bt').value.trim();
   if(!by){const i=$('#by');i.classList.add('bad');setTimeout(()=>i.classList.remove('bad'),2500);window.scrollTo({top:0,behavior:'smooth'});i.focus();toast('Enter your name first (Counted by)');return}
   if(!plastic){toast('Pick PP or PEHD first');return}
+  if((cfg.sizes||[]).length&&!size){toast('Pick the pallet size first');window.scrollTo({top:0,behavior:'smooth'});return}
   ls.set('by',by);ls.set('batch',batch);
   $('#save').disabled=true;
   try{
-    await run('saveCount',{date:$('#cd').value,by:by,plastic:plastic,batch:batch,remarks:$('#rem').value.trim(),entries:lines.filter(l=>l.count>0)});
+    await run('saveCount',{date:$('#cd').value,by:by,plastic:plastic,size:size,batch:batch,remarks:$('#rem').value.trim(),entries:lines.filter(l=>l.count>0)});
     lines=[];$('#rem').value='';renderCounters();toast('Saved! ✔');batchAuto=true;load();run('clearDraft',by).catch(()=>{});ls.set('draft','');$('#dd').classList.add('hide');setDraftStatus('')
   }catch(e){toast('Could not save: '+((e&&e.message)||'error'))}
   upd();
@@ -351,7 +383,7 @@ async function load(){
 }
 const now=new Date();
 $('#from').value=ymd(new Date(now.getFullYear(),now.getMonth(),1));$('#to').value=ymd(now);
-$('#from').onchange=$('#to').onchange=$('#fp').onchange=$('#ff').onchange=()=>render();
+$('#from').onchange=$('#to').onchange=$('#fp').onchange=$('#ff').onchange=$('#fz').onchange=()=>render();
 function dateRows(){
   const f=new Date($('#from').value+'T00:00:00').getTime(),t=new Date($('#to').value+'T23:59:59.999').getTime();
   return rows.filter(r=>r.ts>=f&&r.ts<=t);
@@ -372,11 +404,11 @@ function bars(box,list){
   });
 }
 function render(){
-  const dr=dateRows(),fp=$('#fp').value||'All',ff=$('#ff').value||'All';
-  const rs=dr.filter(r=>fp==='All'||r.plastic===fp);
+  const dr=dateRows(),fp=$('#fp').value||'All',ff=$('#ff').value||'All',fz=$('#fz').value||'All';
+  const rs=dr.filter(r=>(fp==='All'||r.plastic===fp)&&(fz==='All'||(r.size||'')===fz));
   const nf=cfg.forms.length,zero=()=>cfg.forms.map(()=>0);
   const eq={},pc={},kg={},kgT={};cfg.defects.forEach(d=>{eq[d.name]=zero();pc[d.name]=0;kg[d.name]=0});
-  const byForm=zero(),bm={},mm={};
+  const byForm=zero(),bm={},mm={},szc={};
   let pcs=0,peq=0,pkg=0,ncount=0;
   rs.forEach(r=>{
     let any=false;
@@ -387,6 +419,7 @@ function render(){
       const i=fi(it.form),w=fw(it.form);
       if(!eq[it.name]){eq[it.name]=zero();pc[it.name]=0;kg[it.name]=0}
       eq[it.name][i]+=it.count*w;pc[it.name]+=it.count;kg[it.name]+=it.kg||0;
+      {const sk=r.size||'No size';szc[sk]=(szc[sk]||0)+it.count}
       byForm[i]+=it.count;pcs+=it.count;peq+=it.count*w;pkg+=it.kg||0;
       b.e+=it.count*w;b.k+=it.kg||0;
       const d=new Date(r.ts),mk=d.getFullYear()+'-'+d.getMonth();mm[mk]=(mm[mk]||0)+it.count*w;
@@ -403,6 +436,7 @@ function render(){
   bars($('#hb'),names.map(n=>({label:n,segs:eq[n],text:fmt(sum(eq[n]))+' · '+pc[n]+' pcs'})));
   const kn=Object.keys(kg).sort((a,b)=>kg[b]-kg[a]);
   bars($('#kb'),kn.map(n=>({label:n,segs:[kg[n]],text:fmt(kg[n])+' kg'})));
+  bars($('#sb'),Object.keys(szc).sort((x,y)=>szc[y]-szc[x]).map(n=>({label:n,segs:[szc[n]],text:szc[n]+' pcs'})));
   bars($('#bb'),Object.keys(bm).sort().slice(-20).map(k=>{const p=k.split('|'),b=bm[k];return{label:p[0].slice(5)+' · '+(p[1]?'B'+p[1]:'no batch'),segs:[b.e],text:fmt(b.e)+(b.k?' · '+fmt(b.k)+' kg':'')}}));
   const mon=$('#mon');mon.innerHTML='';
   const f=new Date($('#from').value+'T00:00:00'),t=new Date($('#to').value+'T00:00:00');
@@ -425,6 +459,7 @@ function render(){
     e.querySelector('.h b').textContent=tp+' pcs'+(tq!==tp?' • '+fmt(tq)+' eq':'')+(tk?' • '+fmt(tk)+' kg':'');
     const ch=e.querySelector('.chips');
     const pl=document.createElement('span');pl.className='pl';pl.textContent=r.plastic||'?';ch.appendChild(pl);
+    if(r.size){const sc=document.createElement('span');sc.className='pl';sc.textContent=r.size;ch.appendChild(sc)}
     const body=e.querySelector('.body');
     const g={};r.items.forEach(it=>{(g[it.name]=g[it.name]||[]).push(it)});
     Object.keys(g).forEach(n=>{
@@ -485,7 +520,7 @@ let dTimer=null;
 const tstr=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function setDraftStatus(t){$('#dstat').textContent=t||'Auto-saved as a draft'}
 function hasDraft(){return lines.some(l=>l.count>0)||$('#rem').value.trim()!==''}
-function draftObj(){return {by:$('#by').value.trim(),plastic:plastic,batch:$('#bt').value.trim(),date:$('#cd').value,lines:lines,remarks:$('#rem').value}}
+function draftObj(){return {by:$('#by').value.trim(),plastic:plastic,size:size,batch:$('#bt').value.trim(),date:$('#cd').value,lines:lines,remarks:$('#rem').value}}
 function touch(){
   clearTimeout(dTimer);hello();
   if(!hasDraft()){ls.set('draft','');return}
@@ -506,6 +541,7 @@ async function restoreDraft(){
   if(!best||!best.lines.length)return;
   lines=best.lines.filter(l=>l&&l.count>0&&cfg.defects.some(d=>d.name===l.type)&&cfg.forms.some(f=>f.name===l.form));
   if(best.plastic)plastic=best.plastic;
+  if(best.size)size=best.size;
   if(best.batch){$('#bt').value=best.batch;batchAuto=false}if(best.date)$('#cd').value=best.date;
   if(best.by&&!$('#by').value)$('#by').value=best.by;$('#rem').value=best.remarks||'';
   buildPickers();renderCounters();hello();setDraftStatus('Draft restored ✓');$('#dd').classList.remove('hide');toast('Restored your unsaved count');
@@ -533,6 +569,31 @@ $('#aok').onclick=async()=>{
   $('#aok').disabled=false;
 };
 
+
+// ---- pallet sizes (Pallet Sizes tab) ----
+function renderSizes(){
+  const box=$('#szlist');if(!box)return;box.innerHTML='';
+  const sz=cfg.sizes||[];
+  if(!sz.length){box.innerHTML='<p class="mute" style="margin:0">No sizes yet. Add one below.</p>';return}
+  sz.forEach(n=>{
+    const d=document.createElement('div');d.className='szi';d.innerHTML='<b></b><button type="button">Remove</button>';
+    d.querySelector('b').textContent=n;
+    d.querySelector('button').onclick=async()=>{
+      if(!confirm('Remove size "'+n+'" from the list? Old counts keep their size.'))return;
+      try{const c=await run('removePalletSize',n);if(!c.forms||!c.forms.length)c.forms=DEF_FORMS;cfg=c;cfgKey=JSON.stringify(c);buildAll();toast('Removed')}catch(e){toast((e&&e.message)||'error')}
+    };
+    box.appendChild(d);
+  });
+}
+$('#szadd').onclick=async()=>{
+  const v=$('#sznew').value.trim();
+  if(!v){toast('Type the size first (example: 10x12)');return}
+  $('#szadd').disabled=true;
+  try{const c=await run('addPalletSize',v,'');if(!c.forms||!c.forms.length)c.forms=DEF_FORMS;cfg=c;cfgKey=JSON.stringify(c);buildAll();$('#sznew').value='';toast('Added ✔')}
+  catch(e){toast((e&&e.message)||'error')}
+  $('#szadd').disabled=false;
+};
+$('#sznew').onkeydown=e=>{if(e.key==='Enter')$('#szadd').click()};
 
 // ---------- QR tab ----------
 // Minimal QR Code generator (byte mode, error correction M, versions 1-20). No libraries.
@@ -614,6 +675,39 @@ QRS.forEach(q=>{
 
 loadConfig().then(()=>{loadGuide();restoreDraft()});
 load();
+</script>
+<script>
+// ---------- PIN gate: walang makakapasok sa main app (Dashboard, Log, QR) kung walang tamang PIN ----------
+(function(){
+  var K='rp_admin_pin',g=function(id){return document.getElementById(id)};
+  function stored(){try{return sessionStorage.getItem(K)||localStorage.getItem(K)||''}catch(e){return ''}}
+  function clear(){try{sessionStorage.removeItem(K);localStorage.removeItem(K)}catch(e){}}
+  function form(msg,bad){g('pg').classList.remove('hide');g('pgf').classList.remove('hide');g('pgo').disabled=false;g('pgm').textContent=msg;g('pgm').style.color=bad?'var(--bad)':'';setTimeout(function(){g('pgi').focus()},50)}
+  function notSet(){g('pg').classList.remove('hide');g('pgf').classList.add('hide');g('pgm').style.color='';g('pgm').textContent='Wala pang PIN. Buksan ang Code.gs sa Apps Script, ilagay ang PIN sa EDIT_PIN, tapos Deploy > Manage deployments > Edit > New version > Deploy. Pagkatapos, i-refresh ang page na ito.'}
+  async function enter(){
+    var p=g('pgi').value.trim();if(!p)return;
+    g('pgo').disabled=true;g('pgm').style.color='';g('pgm').textContent='Sine-check...';
+    try{await run('checkPin',p)}catch(e){
+      if(/PIN_NOT_SET/.test((e&&e.message)||''))return notSet();
+      g('pgi').value='';return form((e&&e.message)||'Hindi makakonekta',true)
+    }
+    try{(g('pgr').checked?localStorage:sessionStorage).setItem(K,p)}catch(e){}
+    location.reload();
+  }
+  g('pgo').onclick=enter;g('pgi').onkeydown=function(e){if(e.key==='Enter')enter()};
+  // nabago ang PIN habang nakabukas ang app, o naka-lock na ulit
+  window.addEventListener('pinfail',function(e){
+    if(!stored())return;
+    clear();
+    if(/PIN_NOT_SET/.test(e.detail))notSet();else form('Kailangan ulit ng PIN.',true)
+  });
+  var p=stored();
+  if(!p){run('pinStatus').then(function(r){if(r&&r.set===false)notSet();else form('Ilagay ang PIN para makapasok')}).catch(function(){form('Ilagay ang PIN para makapasok')})}
+  else run('checkPin',p).then(function(){g('pg').classList.add('hide')}).catch(function(e){
+    if(e&&e.pinfail)return;
+    form((e&&e.message)||'Hindi makakonekta',true)
+  });
+})();
 </script>
 </body>
 </html>
