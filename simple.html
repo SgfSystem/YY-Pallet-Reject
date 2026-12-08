@@ -26,6 +26,7 @@ label.f{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bo
 input,textarea{width:100%;padding:13px 14px;border:0;border-radius:14px;background:var(--field);color:var(--ink);font:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent)}
 .seg{display:flex;gap:4px;background:var(--field);border-radius:16px;padding:4px}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%;min-width:88px}
 .seg button{flex:1;padding:14px 6px;border:0;background:none;color:var(--mute);border-radius:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .seg button.on{background:var(--brand);color:var(--brand-ink)}
 .mb{margin-bottom:12px}
@@ -91,6 +92,11 @@ details.more .card{margin:8px 0 0}
 <div class="seg" id="pl"></div>
 </div>
 
+<div class="card hide" id="szcard">
+<div class="sh"><span class="n">2</span>Size ng pallet</div>
+<div class="seg wrap" id="psz"></div>
+</div>
+
 <div class="card">
 <div class="sh" style="margin-bottom:6px"><span class="n">2</span>Bilangin ang rejects</div>
 <p class="mute" style="margin:0 0 12px">Piliin muna ang Whole / One Shot / Half, tapos pindutin ang + o −.</p>
@@ -146,7 +152,7 @@ details.more .card{margin:8px 0 0}
 </div></div>
 
 <div id="toast"></div>
-<script src="config.js"></script>
+<script src="pallet-config.js"></script>
 <script src="api.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -157,9 +163,9 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const COLORS=['var(--c0)','var(--c1)','var(--c2)'];
 const DEF_FORMS=[{name:'Whole',w:1},{name:'One Shot',w:1},{name:'Half',w:0.5}];
-const FALLBACK={defects:['Short Shot','Off Set Welding','Over Scrape','Warp','Off Color'].map(n=>({name:n,note:''})),plastics:['PP','PEHD'],forms:DEF_FORMS};
+const FALLBACK={defects:['Short Shot','Off Set Welding','Over Scrape','Warp','Off Color'].map(n=>({name:n,note:''})),plastics:['PP','PEHD'],sizes:[],forms:DEF_FORMS};
 let cfg={defects:[],plastics:[],forms:DEF_FORMS},cfgKey='',guide=null,guideBusy=false;
-let lines=[],plastic=ls.get('sm_plastic')||'',form=ls.get('sm_form')||'',by=(ls.get('sm_by')||'').trim(),batchAuto=true,saving=false;
+let lines=[],plastic=ls.get('sm_plastic')||'',size=ls.get('sm_size')||'',form=ls.get('sm_form')||'',by=(ls.get('sm_by')||'').trim(),batchAuto=true,saving=false;
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800)}
 function showErr(m){$('#errmsg').textContent=m;$('#err').classList.remove('hide')}
@@ -181,6 +187,10 @@ function buildPickers(){
   if(cfg.plastics.indexOf(plastic)<0)plastic='';
   if(!cfg.forms.some(f=>f.name===form))form=cfg.forms[0].name;
   buildSeg($('#pl'),cfg.plastics,plastic,p=>{plastic=p;ls.set('sm_plastic',p);buildPickers();touch()});
+  const sz=cfg.sizes||[];if(sz.indexOf(size)<0)size='';
+  $('#szcard').classList.toggle('hide',!sz.length);
+  buildSeg($('#psz'),sz,size,v=>{size=v;ls.set('sm_size',v);buildPickers();touch()});
+  document.querySelectorAll('main .card:not(.hide) .sh .n').forEach((e,i)=>{e.textContent=i+1});
   buildSeg($('#fm'),cfg.forms.map(f=>f.name),form,f=>{form=f;ls.set('sm_form',f);buildPickers();renderCounters()});
 }
 const getLine=(t,f)=>lines.find(l=>l.type===t&&l.form===f);
@@ -256,7 +266,7 @@ let dTimer=null;
 const tstr=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function setDraftStatus(t){$('#dstat').textContent=t||'Kusang nase-save ang bilang mo bilang draft'}
 function hasDraft(){return lines.some(l=>l.count>0)||$('#rem').value.trim()!==''}
-function draftObj(){return{by:by,plastic:plastic,batch:$('#bt').value.trim(),date:$('#cd').value,lines:lines,remarks:$('#rem').value}}
+function draftObj(){return{by:by,plastic:plastic,size:size,batch:$('#bt').value.trim(),date:$('#cd').value,lines:lines,remarks:$('#rem').value}}
 function touch(){
   clearTimeout(dTimer);
   if(!hasDraft()){ls.set('sm_draft','');return}
@@ -276,6 +286,7 @@ async function restoreDraft(){
   lines=best.lines.filter(l=>l&&l.count>0&&cfg.defects.some(d=>d.name===l.type)&&cfg.forms.some(f=>f.name===l.form));
   if(!lines.length)return;
   if(best.plastic)plastic=best.plastic;
+  if(best.size)size=best.size;
   if(best.batch){$('#bt').value=best.batch;batchAuto=false}if(best.date)$('#cd').value=best.date;
   $('#rem').value=best.remarks||'';
   buildPickers();renderCounters();setDraftStatus('Naibalik ang huling bilang mo ✓');toast('Naibalik ang hindi pa na-save na bilang');
@@ -286,7 +297,8 @@ $('#save').onclick=()=>{
   if(saving||!lines.some(l=>l.count>0))return;
   if(!by){askName();return}
   if(!plastic){toast('Piliin muna kung PP o PEHD');window.scrollTo({top:0,behavior:'smooth'});return}
-  $('#cfwho').textContent='Binilang ni '+by+' • '+plastic+' • Batch '+($('#bt').value||'-');
+  if((cfg.sizes||[]).length&&!size){toast('Piliin muna ang size ng pallet');window.scrollTo({top:0,behavior:'smooth'});return}
+  $('#cfwho').textContent='Binilang ni '+by+' • '+plastic+(size?' • '+size:'')+' • Batch '+($('#bt').value||'-');
   const s=$('#cfsum');s.innerHTML='';
   cfg.defects.forEach(d=>{const t=breakdown(d.name);if(!t)return;const r=document.createElement('div');r.innerHTML='<span></span><b></b>';r.children[0].textContent=d.name;r.children[1].textContent=t;s.appendChild(r)});
   $('#cf').classList.remove('hide');
@@ -295,7 +307,7 @@ $('#cfno').onclick=()=>$('#cf').classList.add('hide');
 $('#cfyes').onclick=async()=>{
   if(saving)return;saving=true;$('#cfyes').disabled=true;$('#cfyes').textContent='Sine-save...';
   try{
-    await run('saveCount',{date:$('#cd').value,by:by,plastic:plastic,batch:$('#bt').value.trim(),remarks:$('#rem').value.trim(),entries:lines.filter(l=>l.count>0)});
+    await run('saveCount',{date:$('#cd').value,by:by,plastic:plastic,size:size,batch:$('#bt').value.trim(),remarks:$('#rem').value.trim(),entries:lines.filter(l=>l.count>0)});
     lines=[];$('#rem').value='';ls.set('sm_draft','');run('clearDraft',by).catch(()=>{});setDraftStatus('');
     batchAuto=true;loadBatch();renderCounters();
     $('#cf').classList.add('hide');$('#dnm').textContent=', '+by.split(' ')[0]+'!';$('#done').classList.remove('hide');
@@ -306,6 +318,7 @@ $('#dok').onclick=()=>$('#done').classList.add('hide');
 
 // ---------- start ----------
 hello();if(!by)askName();
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
 loadConfig().then(()=>{restoreDraft()});loadBatch();
 </script>
 </body>
