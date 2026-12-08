@@ -26,6 +26,7 @@ label.f{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bo
 input,textarea{width:100%;padding:13px 14px;border:0;border-radius:14px;background:var(--field);color:var(--ink);font:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent)}
 .seg{display:flex;gap:4px;background:var(--field);border-radius:16px;padding:4px}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%;min-width:88px}
 .seg button{flex:1;padding:14px 6px;border:0;background:none;color:var(--mute);border-radius:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .seg button.on{background:var(--brand);color:var(--brand-ink)}
 .mb{margin-bottom:12px}
@@ -96,6 +97,12 @@ details.more .card{margin:8px 0 0}
 .th .rm{position:absolute;right:4px;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(20,22,28,.78);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
 .need{font-size:13px;font-weight:700;color:var(--bad);text-align:center;margin:0 0 7px;min-height:0}.need:empty{display:none}
 .ov.mid{align-items:center}
+.qchip{display:block;width:100%;border:0;border-radius:14px;padding:11px 14px;margin:-4px 0 14px;font:inherit;font-weight:700;font-size:14px;text-align:center;cursor:pointer;background:var(--accent-bg);color:var(--accent)}
+.qchip.ok{background:#dff3e6;color:var(--ok)}.qchip.warn{background:#fdeaea;color:var(--bad)}
+@media (prefers-color-scheme:dark){.qchip.ok{background:#1c3a2a}.qchip.warn{background:#3a2222}}
+.qi{background:var(--field);border-radius:14px;padding:12px;margin-bottom:8px}
+.qi b{display:block;font-size:15px}.qi small{display:block;color:var(--mute);margin-top:2px;font-size:13px}.qi .er{color:var(--bad);font-weight:700}
+.qi .qb{display:flex;gap:8px;margin-top:10px}.qi .qb button{flex:1;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:var(--card);color:var(--ink)}
 .camv{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column}
 .camv video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
 .ctop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 14px 24px;background:linear-gradient(rgba(0,0,0,.6),transparent);color:#fff;font-weight:800;font-size:16px}
@@ -114,13 +121,19 @@ textarea{resize:vertical}
 <main>
 <div class="top"><img class="logo" alt="Logo" src="logo.png"><div class="who"><small>Report ng Reject</small><b id="hello">Kumusta</b></div><button class="lnk hide" id="chg" type="button">Hindi ikaw?</button></div>
 
-<div class="pill"><span>🏅 Nahuli mo ngayon</span><b id="today">0</b></div>
+<div class="pill"><span>Total</span><b id="today">0</b></div>
+<button class="qchip hide" id="qchip" type="button"></button>
 
 <div id="err" class="card hide"><b>Hindi makakonekta ngayon</b><p class="mute" id="errmsg"></p><button class="sec" id="retry" type="button">Subukan ulit</button></div>
 
 <div class="card">
 <div class="sh"><span class="n">1</span>Uri ng plastic</div>
 <div class="seg" id="pl"></div>
+</div>
+
+<div class="card hide" id="szcard">
+<div class="sh"><span class="n">2</span>Size ng pallet</div>
+<div class="seg wrap" id="psz"></div>
 </div>
 
 <div class="card">
@@ -156,11 +169,9 @@ textarea{resize:vertical}
 <button class="main" id="nmok" type="button">Tuloy</button>
 </div></div>
 
-<div class="ov mid hide" id="done"><div class="sheet" style="text-align:center">
-<div class="big">✅</div>
-<h3>Na-save na!</h3>
-<p style="margin:0 0 14px;font-size:17px">Nahuli mo ngayon: <b id="dtoday">0</b></p>
-<button class="main" id="dok" type="button">SUSUNOD</button>
+<div class="ov hide" id="qp"><div class="sheet pic">
+<div class="ph2"><h3>Queue</h3><button class="xb" id="qpX" type="button" aria-label="Isara">✕</button></div>
+<div id="qpB"></div>
 </div></div>
 
 <div class="camv hide" id="camv">
@@ -176,7 +187,7 @@ textarea{resize:vertical}
 </div></div>
 
 <div id="toast"></div>
-<script src="config.js"></script>
+<script src="pallet-config.js"></script>
 <script src="api.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -186,7 +197,7 @@ const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/
 const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const MAXP=3;
 let cfg={defects:[],plastics:[]},cfgKey='',guide=null,guideBusy=false;
-let by=(ls.get('rp_by')||'').trim(),plastic=ls.get('rp_plastic')||'',sel=[],photos=[],sending=false,cid=newId(),busyPhoto=false,doneT=null;
+let by=(ls.get('rp_by')||'').trim(),plastic=ls.get('rp_plastic')||'',size=ls.get('rp_size')||'',sel=[],photos=[],sending=false,cid=newId(),busyPhoto=false,serverToday=0,Q=[];
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
 function showErr(m){$('#errmsg').textContent=m;$('#err').classList.remove('hide')}
@@ -194,7 +205,8 @@ function showErr(m){$('#errmsg').textContent=m;$('#err').classList.remove('hide'
 // ---------- pangalan (isang beses lang, naaalala ng phone) ----------
 function hello(){$('#hello').textContent=by?'Hi, '+by:'Kumusta';$('#chg').classList.toggle('hide',!by)}
 function askName(){$('#nm').value=by;$('#gate').classList.remove('hide');setTimeout(()=>$('#nm').focus(),50)}
-async function loadToday(){if(!by){$('#today').textContent='0';return}try{$('#today').textContent=await run('getMyToday',by)}catch(e){}}
+function renderTotal(){$('#today').textContent=serverToday+Q.filter(x=>x.by===by&&x.state!=='fail').length}
+async function loadToday(){serverToday=0;renderTotal();if(!by)return;try{serverToday=Number(await run('getMyToday',by))||0;renderTotal()}catch(e){}}
 $('#nmok').onclick=()=>{
   const v=$('#nm').value.replace(/\s+/g,' ').trim();
   if(!v){$('#nm').classList.add('bad');setTimeout(()=>$('#nm').classList.remove('bad'),2000);toast('Pakilagay ang pangalan mo');return}
@@ -202,6 +214,16 @@ $('#nmok').onclick=()=>{
 };
 $('#nm').onkeydown=e=>{if(e.key==='Enter')$('#nmok').click()};
 $('#chg').onclick=askName;
+
+// ---------- size ng pallet ----------
+function buildSize(){
+  const sz=cfg.sizes||[];
+  if(sz.length&&sz.indexOf(size)<0)size='';
+  $('#szcard').classList.toggle('hide',!sz.length);
+  const box=$('#psz');box.innerHTML='';
+  sz.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.className=n===size?'on':'';b.onclick=()=>{size=n;ls.set('rp_size',n);buildSize();upd()};box.appendChild(b)});
+  document.querySelectorAll('main .card:not(.hide) .sh .n').forEach((e,i)=>{e.textContent=i+1});
+}
 
 // ---------- plastic ----------
 function buildPlastic(){
@@ -212,7 +234,7 @@ function buildPlastic(){
 
 // ---------- damages ----------
 function renderDamages(){
-  sel=sel.filter(n=>cfg.defects.some(d=>d.name===n));
+  if(cfg.defects.length)sel=sel.filter(n=>cfg.defects.some(d=>d.name===n));
   const box=$('#dg');box.innerHTML='';
   cfg.defects.forEach(d=>{
     const w=document.createElement('div');w.className='db';
@@ -278,27 +300,119 @@ $('#camL').onclick=openCam;$('#shut').onclick=shoot;$('#cdone').onclick=closeCam
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam()});
 
 // ---------- ipadala ----------
+let formT=null;
+function saveFormSoon(){
+  clearTimeout(formT);
+  formT=setTimeout(async()=>{
+    const o={sel:sel.slice(),photos:photos.slice(),fa:$('#fa').value,rem:$('#rem').value,t:Date.now()};
+    if(!o.sel.length&&!o.photos.length&&!o.fa&&!o.rem.trim()){await DB.delForm();return}
+    await DB.putForm(o);
+  },500);
+}
+async function restoreForm(){
+  if(sel.length||photos.length)return;
+  const o=await DB.getForm();if(!o)return;
+  if(Array.isArray(o.sel))sel=o.sel.filter(x=>typeof x==='string');
+  if(Array.isArray(o.photos))photos=o.photos.filter(x=>typeof x==='string'&&x.indexOf('data:image/')===0).slice(0,MAXP);
+  $('#fa').value=o.fa||'';$('#rem').value=o.rem||'';
+  renderDamages();renderPhotos();upd();
+  if(sel.length||photos.length)toast('Naibalik ang hindi pa napapadalang report');
+}
 function upd(){
-  const miss=[];if(!plastic)miss.push('plastic');if(!sel.length)miss.push('damage');if(!photos.length)miss.push('litrato');
-  $('#need').textContent=(miss.length&&(plastic||sel.length||photos.length))?'Kulang pa: '+miss.join(', '):'';
-  $('#send').disabled=sending||busyPhoto||miss.length>0;
+  saveFormSoon();
+  const needSize=(cfg.sizes||[]).length>0;
+  const miss=[];if(!plastic)miss.push('plastic');if(needSize&&!size)miss.push('size');if(!sel.length)miss.push('damage');if(!photos.length)miss.push('litrato');
+  $('#need').textContent=(miss.length&&(plastic||size||sel.length||photos.length))?'Kulang pa: '+miss.join(', '):'';
+  $('#send').disabled=busyPhoto||miss.length>0;
 }
 $('#send').onclick=async()=>{
-  if(sending)return;
   if(!by){askName();return}
-  sending=true;$('#send').textContent='Ipinapadala...';upd();
-  try{
-    const r=await run('saveReport',{clientId:cid,by:by,plastic:plastic,damages:sel.slice(),photos:photos.slice(),foundAt:$('#fa').value,remarks:$('#rem').value.trim()});
-    sel=[];photos=[];cid=newId();$('#fa').value='';$('#rem').value='';
-    renderDamages();renderPhotos();
-    $('#today').textContent=r.today;$('#dtoday').textContent=r.today;
-    $('#done').classList.remove('hide');clearTimeout(doneT);doneT=setTimeout(closeDone,2200);
-    window.scrollTo({top:0,behavior:'smooth'});
-  }catch(e){toast('Hindi na-save: '+((e&&e.message)||'error')+'. Nandito pa rin ang report mo, subukan ulit.')}
-  sending=false;$('#send').textContent='Ipadala';upd();
+  if(!plastic||((cfg.sizes||[]).length&&!size)||!sel.length||!photos.length)return;
+  const it={cid:cid,t:Date.now(),by:by,plastic:plastic,size:(cfg.sizes||[]).length?size:'',damages:sel.slice(),photos:photos.slice(),foundAt:$('#fa').value,remarks:$('#rem').value.trim(),state:'wait',err:''};
+  await DB.put(it);Q.push(it);
+  // handa na agad para sa susunod
+  sel=[];photos=[];cid=newId();$('#fa').value='';$('#rem').value='';
+  renderDamages();renderPhotos();upd();renderQ();
+  if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
+  toast('✓ Nasa queue na. Pwede nang susunod');
+  window.scrollTo({top:0,behavior:'smooth'});
+  pump();
 };
-function closeDone(){clearTimeout(doneT);$('#done').classList.add('hide')}
-$('#dok').onclick=closeDone;$('#done').onclick=e=>{if(e.target===$('#done'))closeDone()};
+
+// ---------- queue (nasa phone hanggang ma-send, kahit mag-refresh o mawalan ng signal) ----------
+const DB={db:null,mem:[],memOnly:false,form:null,
+  open(){if(this.db||this.memOnly)return Promise.resolve();
+    return new Promise((ok,no)=>{try{const q=indexedDB.open('rp_queue',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('q'))d.createObjectStore('q',{keyPath:'cid'});if(!d.objectStoreNames.contains('f'))d.createObjectStore('f',{keyPath:'k'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}}).then(d=>{this.db=d},()=>{this.memOnly=true})},
+  rq(x){return new Promise((ok,no)=>{x.onsuccess=()=>ok(x.result);x.onerror=()=>no(x.error)})},
+  st(m,s){s=s||'q';return this.db.transaction(s,m).objectStore(s)},
+  async all(){await this.open();if(this.memOnly)return this.mem.slice();try{return(await this.rq(this.st('readonly').getAll())).sort((a,b)=>a.t-b.t)}catch(e){this.memOnly=true;return this.mem.slice()}},
+  async put(it){await this.open();if(!this.memOnly){try{await this.rq(this.st('readwrite').put(it));return}catch(e){this.memOnly=true}}
+    const i=this.mem.findIndex(x=>x.cid===it.cid);if(i>=0)this.mem[i]=it;else this.mem.push(it)},
+  async getForm(){await this.open();if(this.memOnly)return this.form;try{return(await this.rq(this.st('readonly','f').get('cur')))||null}catch(e){return this.form}},
+  async putForm(o){await this.open();o.k='cur';this.form=o;if(!this.memOnly){try{await this.rq(this.st('readwrite','f').put(o))}catch(e){}}},
+  async delForm(){await this.open();this.form=null;if(!this.memOnly){try{await this.rq(this.st('readwrite','f').delete('cur'))}catch(e){}}},
+  async del(cid){await this.open();if(!this.memOnly){try{await this.rq(this.st('readwrite').delete(cid))}catch(e){}}this.mem=this.mem.filter(x=>x.cid!==cid)}
+};
+let working=false,retryT=null,backoff=4000,okT=null,showOk=false;
+async function pump(){
+  if(working)return;working=true;clearTimeout(retryT);let sent=0;
+  try{
+    for(;;){
+      const it=Q.find(x=>x.state!=='fail');if(!it)break;
+      it.state='send';renderQ();
+      try{
+        const r=await run('saveReport',{clientId:it.cid,by:it.by,plastic:it.plastic,size:it.size||'',damages:it.damages,photos:it.photos,foundAt:it.foundAt,remarks:it.remarks});
+        await DB.del(it.cid);Q.splice(Q.indexOf(it),1);sent++;backoff=4000;
+        if(it.by===by&&r&&r.today!=null)serverToday=Number(r.today)||serverToday;
+      }catch(e){
+        if((e&&e.retry)||!navigator.onLine){it.state='wait';it.err='Walang signal, uulitin mamaya';renderQ();retryT=setTimeout(pump,backoff);backoff=Math.min(backoff*2,60000);break}
+        it.state='fail';it.err=(e&&e.message)||'error';await DB.put(it);
+      }
+      renderQ();
+    }
+  }finally{
+    working=false;
+    if(sent&&!Q.length){showOk=true;clearTimeout(okT);okT=setTimeout(()=>{showOk=false;renderQ()},3000)}
+    renderQ();
+  }
+}
+function renderQ(){
+  const wait=Q.filter(x=>x.state!=='fail'),fail=Q.filter(x=>x.state==='fail'),c=$('#qchip');
+  renderTotal();
+  if(!Q.length&&!showOk){c.classList.add('hide');if(!$('#qp').classList.contains('hide'))renderPanel();return}
+  c.classList.remove('hide','ok','warn');
+  if(fail.length){c.classList.add('warn');c.textContent='⚠ '+fail.length+' report ang hindi na-save. Pindutin para tingnan'}
+  else if(wait.length){const weak=!navigator.onLine||wait.some(x=>x.err);c.textContent=(weak?'📶 Mahina o walang signal. Uulitin mamaya: ':'⏳ Ipinapadala sa background: ')+wait.length+' (pindutin para tingnan)'}
+  else{c.classList.add('ok');c.textContent='✓ Na-save na lahat'}
+  if(!$('#qp').classList.contains('hide'))renderPanel();
+}
+function renderPanel(){
+  const box=$('#qpB');box.innerHTML='';
+  if(!Q.length){box.innerHTML='<p class="mute" style="text-align:center;padding:20px 0">Walang naka-queue. Na-save na lahat ✓</p>';return}
+  Q.forEach(it=>{
+    const d=document.createElement('div');d.className='qi';
+    const t=new Date(it.t),hm=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+    const st=it.state==='fail'?'<span class="er"></span>':(it.state==='send'?'Ipinapadala...':'Naghihintay'+(it.err?' ('+it.err+')':''));
+    d.innerHTML='<b></b><small></small><small class="s"></small>';
+    d.querySelector('b').textContent=it.plastic+(it.size?' · '+it.size:'')+' · '+it.damages.join(', ');
+    d.querySelectorAll('small')[0].textContent=it.by+' · '+it.photos.length+' litrato · '+hm;
+    const s=d.querySelector('.s');if(it.state==='fail'){s.innerHTML='<span class="er"></span>';s.firstChild.textContent='Hindi na-save: '+it.err}else s.textContent=st;
+    if(it.state==='fail'){
+      const bt=document.createElement('div');bt.className='qb';bt.innerHTML='<button type="button" class="rt">Subukan ulit</button><button type="button" class="rm2">Alisin</button>';
+      bt.querySelector('.rt').onclick=()=>{it.state='wait';it.err='';backoff=4000;renderQ();pump()};
+      bt.querySelector('.rm2').onclick=async()=>{if(!confirm('Alisin ang report na ito? Hindi na ito ma-se-save.'))return;await DB.del(it.cid);Q.splice(Q.indexOf(it),1);renderQ()};
+      d.appendChild(bt);
+    }
+    box.appendChild(d);
+  });
+}
+$('#qchip').onclick=()=>{renderPanel();$('#qp').classList.remove('hide')};
+$('#qpX').onclick=()=>$('#qp').classList.add('hide');
+$('#qp').onclick=e=>{if(e.target===$('#qp'))$('#qp').classList.add('hide')};
+window.addEventListener('online',()=>{backoff=4000;renderQ();pump()});
+window.addEventListener('offline',renderQ);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Q.length)pump()});
+window.addEventListener('beforeunload',e=>{if(Q.length){e.preventDefault();e.returnValue=''}});
 
 // ---------- popup ng guide ----------
 async function openPic(d){
@@ -314,7 +428,7 @@ async function openPic(d){
 }
 function closePic(){$('#pc').classList.add('hide')}
 $('#pcX').onclick=closePic;$('#pc').onclick=e=>{if(e.target===$('#pc'))closePic()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePic();closeDone();if(stream)closeCam()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePic();$('#qp').classList.add('hide');if(stream)closeCam()}});
 
 // ---------- simula ----------
 async function loadConfig(){
@@ -322,13 +436,17 @@ async function loadConfig(){
     const c=await run('getConfig');
     if(!c||!c.defects)throw new Error('Hindi naibalik ng script ang settings. Sabihan ang auditor na i-deploy ang pinakabagong Code.gs bilang new version.');
     if(c.warning)showErr(c.warning);else $('#err').classList.add('hide');
-    const k=JSON.stringify(c);if(k!==cfgKey){cfg=c;cfgKey=k;buildPlastic();renderDamages()}
+    const k=JSON.stringify(c);if(k!==cfgKey){cfg=c;cfgKey=k;buildPlastic();buildSize();renderDamages();upd()}
   }catch(e){showErr((e&&e.message)||'May hindi inaasahang error')}
 }
 $('#retry').onclick=loadConfig;
 hello();if(!by)askName();else loadToday();
 renderPhotos();upd();
-loadConfig();
+DB.all().then(items=>{Q=items.map(x=>{x.state='wait';return x});renderQ();if(Q.length)pump()});
+loadConfig().then(restoreForm);
+$('#rem').oninput=saveFormSoon;$('#fa').onchange=saveFormSoon;
+// hilingin sa browser na huwag burahin ang data ng page na ito (queue at report na ginagawa pa)
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
 </script>
 </body>
 </html>
