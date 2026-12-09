@@ -190,7 +190,8 @@ main{padding-bottom:40px}
 <h2>Dashboard</h2>
 <div class="card"><div class="two"><div><label class="f" for="from">From</label><input type="date" id="from"></div><div><label class="f" for="to">To</label><input type="date" id="to"></div></div>
 <div class="two" style="margin-bottom:0"><div><label class="f" for="fp">Plastic</label><select id="fp"></select></div><div><label class="f" for="ff">Pallet form</label><select id="ff"></select></div></div>
-<div class="two" style="margin:10px 0 0"><div><label class="f" for="fz">Pallet size</label><select id="fz"></select></div><div></div></div></div>
+<div class="two" style="margin:10px 0 0"><div><label class="f" for="fz">Pallet size</label><select id="fz"></select></div><div></div></div>
+<p id="trunc" class="hide" style="margin:10px 0 0;font-size:13px;font-weight:700;color:var(--bad)">Too many counts in this date range, so only the newest are shown. Narrow the From and To dates.</p></div>
 <div class="kpis">
 <div class="kpi"><b id="k1">0</b><span>Pieces</span></div>
 <div class="kpi"><b id="k4">0</b><span>Pallet eq.</span></div>
@@ -345,7 +346,10 @@ $('#by').value=ls.get('by')||'';hello();
 $('#bt').value='1';let batchAuto=true;
 $('#cd').value=ymd(new Date());
 $('#bt').oninput=()=>{batchAuto=false;touch()};
-function setNextBatch(){const mx=rows.reduce((a,r)=>{const n=parseInt(r.batch,10);return n>a?n:a},0);$('#bt').value=mx+1}
+async function setNextBatch(){
+  try{const n=await run('getNextBatch');if(batchAuto)$('#bt').value=n;return}catch(e){}
+  const mx=rows.reduce((a,r)=>{const n=parseInt(r.batch,10);return n>a?n:a},0);if(batchAuto)$('#bt').value=mx+1;
+}
 $('#cd').onchange=()=>{if(!$('#cd').value)$('#cd').value=ymd(new Date());touch()};
 
 // ---------- save ----------
@@ -358,8 +362,8 @@ $('#save').onclick=async()=>{
   ls.set('by',by);ls.set('batch',batch);
   $('#save').disabled=true;
   try{
-    await run('saveCount',{date:$('#cd').value,by:by,plastic:plastic,size:size,batch:batch,remarks:$('#rem').value.trim(),entries:lines.filter(l=>l.count>0)});
-    lines=[];$('#rem').value='';renderCounters();toast('Saved! ✔');batchAuto=true;load();run('clearDraft',by).catch(()=>{});ls.set('draft','');$('#dd').classList.add('hide');setDraftStatus('')
+    const res=await run('saveCount',{date:$('#cd').value,by:by,plastic:plastic,size:size,batch:batchAuto?'':batch,autoBatch:batchAuto,remarks:$('#rem').value.trim(),entries:lines.filter(l=>l.count>0)});
+    lines=[];$('#rem').value='';renderCounters();toast('Saved! ✔'+((res&&res.batch!==''&&res.batch!=null)?' Batch '+res.batch:''));batchAuto=true;load();run('clearDraft',by).catch(()=>{});ls.set('draft','');$('#dd').classList.add('hide');setDraftStatus('')
   }catch(e){toast('Could not save: '+((e&&e.message)||'error'))}
   upd();
 };
@@ -376,14 +380,21 @@ function showTab(t){
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 
 // ---------- dashboard / log ----------
+let win={f:0,t:0};
+const dayStart=v=>new Date(v+'T00:00:00').getTime(),dayEnd=v=>new Date(v+'T23:59:59.999').getTime();
 async function load(){
-  try{rows=await run('getRows')}catch(e){toast('Could not load data')}
+  // load the dates chosen in the Dashboard, but never less than the last 45 days (so the Log always has recent counts)
+  const f=Math.min(dayStart($('#from').value)||Infinity,Date.now()-45*864e5),t=Math.max(dayEnd($('#to').value)||0,Date.now());
+  try{const r=await run('getRowsRange',f,t);rows=r.rows||[];win={f:f,t:t};$('#trunc').classList.toggle('hide',!r.truncated)}
+  catch(e){toast('Could not load data')}
   if(batchAuto)setNextBatch();
   render();
 }
 const now=new Date();
 $('#from').value=ymd(new Date(now.getFullYear(),now.getMonth(),1));$('#to').value=ymd(now);
-$('#from').onchange=$('#to').onchange=$('#fp').onchange=$('#ff').onchange=$('#fz').onchange=()=>render();
+$('#fp').onchange=$('#ff').onchange=$('#fz').onchange=()=>render();
+// a date range outside what is loaded: fetch it first, so old counts always show
+$('#from').onchange=$('#to').onchange=()=>{const f=dayStart($('#from').value),t=dayEnd($('#to').value);if((f&&f<win.f)||(t&&t>win.t))load();else render()};
 function dateRows(){
   const f=new Date($('#from').value+'T00:00:00').getTime(),t=new Date($('#to').value+'T23:59:59.999').getTime();
   return rows.filter(r=>r.ts>=f&&r.ts<=t);
@@ -520,7 +531,7 @@ let dTimer=null;
 const tstr=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function setDraftStatus(t){$('#dstat').textContent=t||'Auto-saved as a draft'}
 function hasDraft(){return lines.some(l=>l.count>0)||$('#rem').value.trim()!==''}
-function draftObj(){return {by:$('#by').value.trim(),plastic:plastic,size:size,batch:$('#bt').value.trim(),date:$('#cd').value,lines:lines,remarks:$('#rem').value}}
+function draftObj(){return {by:$('#by').value.trim(),plastic:plastic,size:size,batchAuto:batchAuto,batch:$('#bt').value.trim(),date:$('#cd').value,lines:lines,remarks:$('#rem').value}}
 function touch(){
   clearTimeout(dTimer);hello();
   if(!hasDraft()){ls.set('draft','');return}
@@ -542,7 +553,7 @@ async function restoreDraft(){
   lines=best.lines.filter(l=>l&&l.count>0&&cfg.defects.some(d=>d.name===l.type)&&cfg.forms.some(f=>f.name===l.form));
   if(best.plastic)plastic=best.plastic;
   if(best.size)size=best.size;
-  if(best.batch){$('#bt').value=best.batch;batchAuto=false}if(best.date)$('#cd').value=best.date;
+  if(best.batch&&best.batchAuto===false){$('#bt').value=best.batch;batchAuto=false}if(best.date)$('#cd').value=best.date;
   if(best.by&&!$('#by').value)$('#by').value=best.by;$('#rem').value=best.remarks||'';
   buildPickers();renderCounters();hello();setDraftStatus('Draft restored ✓');$('#dd').classList.remove('hide');toast('Restored your unsaved count');
 }
