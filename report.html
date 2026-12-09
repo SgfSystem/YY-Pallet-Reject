@@ -365,7 +365,10 @@ async function pump(){
         await DB.del(it.cid);Q.splice(Q.indexOf(it),1);sent++;backoff=4000;
         if(it.by===by&&r&&r.today!=null)serverToday=Number(r.today)||serverToday;
       }catch(e){
-        if((e&&e.retry)||!navigator.onLine){it.state='wait';it.err='Walang signal, uulitin mamaya';renderQ();retryT=setTimeout(pump,backoff);backoff=Math.min(backoff*2,60000);break}
+        if((e&&e.retry)||!navigator.onLine){
+          it.tries=(it.tries||0)+1;
+          if(it.tries>40){it.state='fail';it.err='Hindi pa rin ma-save pagkatapos ng maraming subok. Pindutin ang Subukan ulit.';await DB.put(it);renderQ();continue}
+          it.state='wait';it.err=(e&&e.server)?'Busy ang server, uulitin mamaya':'Walang signal, uulitin mamaya';renderQ();retryT=setTimeout(pump,backoff);backoff=Math.min(backoff*2,60000);break}
         it.state='fail';it.err=(e&&e.message)||'error';await DB.put(it);
       }
       renderQ();
@@ -382,7 +385,7 @@ function renderQ(){
   if(!Q.length&&!showOk){c.classList.add('hide');if(!$('#qp').classList.contains('hide'))renderPanel();return}
   c.classList.remove('hide','ok','warn');
   if(fail.length){c.classList.add('warn');c.textContent='⚠ '+fail.length+' report ang hindi na-save. Pindutin para tingnan'}
-  else if(wait.length){const weak=!navigator.onLine||wait.some(x=>x.err);c.textContent=(weak?'📶 Mahina o walang signal. Uulitin mamaya: ':'⏳ Ipinapadala sa background: ')+wait.length+' (pindutin para tingnan)'}
+  else if(wait.length){const weak=!navigator.onLine||wait.some(x=>x.err);c.textContent=(weak?'⏳ Hindi pa maipadala, uulitin mamaya: ':'⏳ Ipinapadala sa background: ')+wait.length+' (pindutin para tingnan)'}
   else{c.classList.add('ok');c.textContent='✓ Na-save na lahat'}
   if(!$('#qp').classList.contains('hide'))renderPanel();
 }
@@ -399,7 +402,7 @@ function renderPanel(){
     const s=d.querySelector('.s');if(it.state==='fail'){s.innerHTML='<span class="er"></span>';s.firstChild.textContent='Hindi na-save: '+it.err}else s.textContent=st;
     if(it.state==='fail'){
       const bt=document.createElement('div');bt.className='qb';bt.innerHTML='<button type="button" class="rt">Subukan ulit</button><button type="button" class="rm2">Alisin</button>';
-      bt.querySelector('.rt').onclick=()=>{it.state='wait';it.err='';backoff=4000;renderQ();pump()};
+      bt.querySelector('.rt').onclick=()=>{it.state='wait';it.err='';it.tries=0;backoff=4000;renderQ();pump()};
       bt.querySelector('.rm2').onclick=async()=>{if(!confirm('Alisin ang report na ito? Hindi na ito ma-se-save.'))return;await DB.del(it.cid);Q.splice(Q.indexOf(it),1);renderQ()};
       d.appendChild(bt);
     }
