@@ -142,7 +142,7 @@ details.more .card{margin:8px 0 0}
 <div class="ov hide" id="done"><div class="sheet" style="text-align:center">
 <div class="big">✅</div>
 <h3>Na-save na! Salamat<span id="dnm"></span></h3>
-<p class="mute" style="margin:0 0 12px">Nasa sheet na ang bilang mo.</p>
+<p class="mute" style="margin:0 0 12px">Nasa sheet na ang bilang mo. <b id="dbatch"></b></p>
 <button class="main" id="dok" type="button">Bilang ulit</button>
 </div></div>
 
@@ -266,7 +266,7 @@ let dTimer=null;
 const tstr=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function setDraftStatus(t){$('#dstat').textContent=t||'Kusang nase-save ang bilang mo bilang draft'}
 function hasDraft(){return lines.some(l=>l.count>0)||$('#rem').value.trim()!==''}
-function draftObj(){return{by:by,plastic:plastic,size:size,batch:$('#bt').value.trim(),date:$('#cd').value,lines:lines,remarks:$('#rem').value}}
+function draftObj(){return{by:by,plastic:plastic,size:size,batchAuto:batchAuto,batch:$('#bt').value.trim(),date:$('#cd').value,lines:lines,remarks:$('#rem').value}}
 function touch(){
   clearTimeout(dTimer);
   if(!hasDraft()){ls.set('sm_draft','');return}
@@ -287,7 +287,7 @@ async function restoreDraft(){
   if(!lines.length)return;
   if(best.plastic)plastic=best.plastic;
   if(best.size)size=best.size;
-  if(best.batch){$('#bt').value=best.batch;batchAuto=false}if(best.date)$('#cd').value=best.date;
+  if(best.batch&&best.batchAuto===false){$('#bt').value=best.batch;batchAuto=false}if(best.date)$('#cd').value=best.date;
   $('#rem').value=best.remarks||'';
   buildPickers();renderCounters();setDraftStatus('Naibalik ang huling bilang mo ✓');toast('Naibalik ang hindi pa na-save na bilang');
 }
@@ -298,7 +298,7 @@ $('#save').onclick=()=>{
   if(!by){askName();return}
   if(!plastic){toast('Piliin muna kung PP o PEHD');window.scrollTo({top:0,behavior:'smooth'});return}
   if((cfg.sizes||[]).length&&!size){toast('Piliin muna ang size ng pallet');window.scrollTo({top:0,behavior:'smooth'});return}
-  $('#cfwho').textContent='Binilang ni '+by+' • '+plastic+(size?' • '+size:'')+' • Batch '+($('#bt').value||'-');
+  $('#cfwho').textContent='Binilang ni '+by+' • '+plastic+(size?' • '+size:'')+' • Batch '+(batchAuto?'(auto)':($('#bt').value||'-'));
   const s=$('#cfsum');s.innerHTML='';
   cfg.defects.forEach(d=>{const t=breakdown(d.name);if(!t)return;const r=document.createElement('div');r.innerHTML='<span></span><b></b>';r.children[0].textContent=d.name;r.children[1].textContent=t;s.appendChild(r)});
   $('#cf').classList.remove('hide');
@@ -307,7 +307,8 @@ $('#cfno').onclick=()=>$('#cf').classList.add('hide');
 $('#cfyes').onclick=async()=>{
   if(saving)return;saving=true;$('#cfyes').disabled=true;$('#cfyes').textContent='Sine-save...';
   try{
-    await run('saveCount',{date:$('#cd').value,by:by,plastic:plastic,size:size,batch:$('#bt').value.trim(),remarks:$('#rem').value.trim(),entries:lines.filter(l=>l.count>0)});
+    const res=await run('saveCount',{date:$('#cd').value,by:by,plastic:plastic,size:size,batch:batchAuto?'':$('#bt').value.trim(),autoBatch:batchAuto,remarks:$('#rem').value.trim(),entries:lines.filter(l=>l.count>0)});
+    $('#dbatch').textContent=(res&&res.batch!==''&&res.batch!=null)?'Batch '+res.batch+'.':'';
     lines=[];$('#rem').value='';ls.set('sm_draft','');run('clearDraft',by).catch(()=>{});setDraftStatus('');
     batchAuto=true;loadBatch();renderCounters();
     $('#cf').classList.add('hide');$('#dnm').textContent=', '+by.split(' ')[0]+'!';$('#done').classList.remove('hide');
