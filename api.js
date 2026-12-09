@@ -3,7 +3,7 @@
   // err.retry = true  ->  problema sa koneksyon o deployment: pwedeng ulitin mamaya (ginagamit ng queue)
   function retry_(e) { e.retry = true; return e; }
   // Ang mga function na ito ay nangangailangan ng admin PIN (galing sa main app lang)
-  var ADMIN = { getRows: 1, deleteCount: 1, addRejectType: 1, saveGuidePhoto: 1, deleteGuidePhoto: 1, addPalletSize: 1, removePalletSize: 1 };
+  var ADMIN = { getRows: 1, getRowsRange: 1, deleteCount: 1, addRejectType: 1, saveGuidePhoto: 1, deleteGuidePhoto: 1, addPalletSize: 1, removePalletSize: 1 };
   function adminPin() {
     try { return sessionStorage.getItem('rp_admin_pin') || localStorage.getItem('rp_admin_pin') || ''; } catch (e) { return ''; }
   }
@@ -32,6 +32,7 @@
       }
       if (!j.ok) {
         var err = new Error(j.error || 'May error sa server');
+        if (j.retry) { err.retry = true; err.server = true; }   // pansamantalang problema sa server: pwedeng ulitin mamaya
         if (/^(Maling PIN|PIN_NOT_SET|Maraming maling PIN)/.test(j.error || '')) {
           err.pinfail = true;
           try { window.dispatchEvent(new CustomEvent('pinfail', { detail: j.error })); } catch (e) {}
