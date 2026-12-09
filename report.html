@@ -434,18 +434,27 @@ $('#pcX').onclick=closePic;$('#pc').onclick=e=>{if(e.target===$('#pc'))closePic(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePic();$('#qp').classList.add('hide');if(stream)closeCam()}});
 
 // ---------- simula ----------
+// Ang huling settings ay naka-save sa phone: lumalabas agad ang screen, tapos ina-update sa background
+function useCachedConfig(){
+  try{const c=JSON.parse(ls.get('rp_cfg')||'null');
+    if(c&&c.defects&&c.defects.length){cfg=c;cfgKey=JSON.stringify(c);buildPlastic();buildSize();renderDamages();upd();return true}}catch(e){}
+  return false;
+}
 async function loadConfig(){
   try{
     const c=await run('getConfig');
     if(!c||!c.defects)throw new Error('Hindi naibalik ng script ang settings. Sabihan ang auditor na i-deploy ang pinakabagong Code.gs bilang new version.');
     if(c.warning)showErr(c.warning);else $('#err').classList.add('hide');
+    ls.set('rp_cfg',JSON.stringify(c));
     const k=JSON.stringify(c);if(k!==cfgKey){cfg=c;cfgKey=k;buildPlastic();buildSize();renderDamages();upd()}
-  }catch(e){showErr((e&&e.message)||'May hindi inaasahang error')}
+  }catch(e){if(!cfg.defects.length)showErr((e&&e.message)||'May hindi inaasahang error')}
 }
 $('#retry').onclick=loadConfig;
 hello();if(!by)askName();else loadToday();
 renderPhotos();upd();
 DB.all().then(items=>{Q=items.map(x=>{x.state='wait';return x});renderQ();if(Q.length)pump()});
+const cachedCfg=useCachedConfig();
+if(cachedCfg)restoreForm();
 loadConfig().then(restoreForm);
 $('#rem').oninput=saveFormSoon;$('#fa').onchange=saveFormSoon;
 // hilingin sa browser na huwag burahin ang data ng page na ito (queue at report na ginagawa pa)
