@@ -245,14 +245,21 @@ function upd(){
 }
 
 // ---------- config + batch ----------
+// Ang huling settings ay naka-save sa phone: lumalabas agad ang screen, tapos ina-update sa background
+function useCachedConfig(){
+  try{const c=JSON.parse(ls.get('sm_cfg')||'null');
+    if(c&&c.defects&&c.defects.length){if(!c.forms||!c.forms.length)c.forms=DEF_FORMS;cfg=c;cfgKey=JSON.stringify(c);buildPickers();renderCounters();return true}}catch(e){}
+  return false;
+}
 async function loadConfig(){
   try{
     const c=await run('getConfig');
     if(!c||!c.defects)throw new Error('Hindi naibalik ng script ang settings. Sabihan ang auditor na i-deploy ang pinakabagong Code.gs bilang new version.');
     if(!c.forms||!c.forms.length)c.forms=DEF_FORMS;
     if(c.warning)showErr(c.warning);else $('#err').classList.add('hide');
+    ls.set('sm_cfg',JSON.stringify(c));
     const k=JSON.stringify(c);if(k!==cfgKey){cfg=c;cfgKey=k;buildPickers();renderCounters()}
-  }catch(e){showErr((e&&e.message)||'May hindi inaasahang error');if(!cfg.defects.length){cfg=FALLBACK;cfgKey='';buildPickers();renderCounters()}}
+  }catch(e){if(!cfg.defects.length){showErr((e&&e.message)||'May hindi inaasahang error');cfg=FALLBACK;cfgKey='';buildPickers();renderCounters()}}
 }
 $('#retry').onclick=()=>{loadConfig();loadBatch()};
 async function loadBatch(){if(!batchAuto)return;try{const n=await run('getNextBatch');if(batchAuto)$('#bt').value=n}catch(e){}}
@@ -320,7 +327,9 @@ $('#dok').onclick=()=>$('#done').classList.add('hide');
 // ---------- start ----------
 hello();if(!by)askName();
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
-loadConfig().then(()=>{restoreDraft()});loadBatch();
+const cachedCfg=useCachedConfig();
+if(cachedCfg)restoreDraft();
+loadConfig().then(()=>{if(!cachedCfg)restoreDraft()});loadBatch();
 </script>
 </body>
 </html>
